@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>cutout.js demo: remove a photo background</title>
+    <meta
+      name="description"
+      content="Remove the background of a photo in your browser. The photo stays on your device. Free and open source."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='6' r='3' fill='%23db2777'/%3E%3Cpath d='M2 15c0-4 3-6 6-6s6 2 6 6z' fill='%23db2777'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --line: light-dark(#cbd5e1, #334155);
+        --soft: light-dark(#f1f5f9, #1e293b);
+        --main: light-dark(#be185d, #f9a8d4);
+      }
+      body {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 16px 64px;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        background: light-dark(#fff, #0f172a);
+        color: light-dark(#0f172a, #e2e8f0);
+      }
+      h1 {
+        margin: 0;
+        font-size: 32px;
+        line-height: 1.2;
+      }
+      h2 {
+        margin: 40px 0 4px;
+        font-size: 20px;
+      }
+      p {
+        margin: 4px 0 12px;
+      }
+      a {
+        color: var(--main);
+      }
+      pre {
+        padding: 12px 14px;
+        background: var(--soft);
+        border-radius: 6px;
+        overflow-x: auto;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin: 12px 0;
+      }
+      button,
+      .button,
+      select {
+        box-sizing: border-box;
+        min-height: 44px;
+        padding: 9px 14px;
+        font: inherit;
+        line-height: 24px;
+        color: var(--main);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      select {
+        background: light-dark(#fff, #0f172a);
+      }
+      .button.first {
+        color: #fff;
+        background: #be185d;
+        border-color: #be185d;
+      }
+      :focus-visible,
+      input:focus-visible + label {
+        outline: 3px solid #f59e0b;
+        outline-offset: 2px;
+      }
+      #file {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+      }
+      #view {
+        display: grid;
+        place-items: center;
+        min-height: 300px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: repeating-conic-gradient(light-dark(#e2e8f0, #334155) 0 25%, light-dark(#fff, #1e293b) 0 50%) 0 0 /
+          24px 24px;
+        overflow: hidden;
+      }
+      #view.over {
+        border-color: var(--main);
+      }
+      #view img {
+        display: block;
+        max-width: 100%;
+        max-height: 70vh;
+      }
+      #view.busy img {
+        opacity: 0.5;
+      }
+      #status {
+        min-height: 1.55em;
+        font-variant-numeric: tabular-nums;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>cutout.js</h1>
+    <p>Removes the background of a photo in your browser. The photo stays on your device.</p>
+
+    <div class="row">
+      <input type="file" id="file" accept="image/*" />
+      <label class="button first" for="file">Choose a photo</label>
+      <button data-photo="photos/coffee.png">Try the coffee</button>
+      <button data-photo="photos/cat.png">Try the cat</button>
+    </div>
+    <div id="view"><img id="image" src="photos/coffee.png" alt="A cup of coffee on a wooden table" /></div>
+    <p id="status" role="status">You can also drop or paste a photo. The first one loads 19 MB of files.</p>
+    <div class="row" id="tools" hidden>
+      <label for="background">Background</label>
+      <select id="background">
+        <option value="">Transparent</option>
+        <option value="white">White</option>
+        <option value="black">Black</option>
+        <option value="#fde047">Yellow</option>
+        <option value="#7dd3fc">Blue</option>
+      </select>
+      <a class="button" id="save" download="cutout.png">Save as PNG</a>
+    </div>
+
+    <h2>Use it on your website</h2>
+    <pre><code>npm install cutout.js</code></pre>
+    <pre><code>import { cutout } from 'cutout.js';
+
+const png = await cutout(fileInput.files[0]);
+image.src = URL.createObjectURL(png);</code></pre>
+    <p>
+      <a href="https://github.com/ckgiri/cutout.js">Code and guide on GitHub</a>, or
+      <a href="https://www.npmjs.com/package/cutout.js">the package on npm</a>
+    </p>
+
+    <script type="module">
+      import { cutout } from './dist/index.js';
+
+      const get = (id) => document.getElementById(id);
+      const [view, image, status, background] = ['view', 'image', 'status', 'background'].map(get);
+      let photo;
+      let last = 0;
+
+      const show = (blob) => {
+        if (image.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
+        image.src = URL.createObjectURL(blob);
+      };
+
+      async function run() {
+        const mine = ++last;
+        const started = performance.now();
+        view.classList.add('busy');
+        status.textContent = 'Working';
+        try {
+          const result = await cutout(photo, {
+            assets: 'assets/',
+            background: background.value || undefined,
+            onProgress: (loaded, total) => {
+              if (mine === last) status.textContent = `Loading the model, ${Math.round((loaded / total) * 100)}%`;
+              if (mine === last && loaded === total) status.textContent = 'Working';
+            },
+          });
+          if (mine !== last) return;
+          show(result);
+          image.alt = 'Your photo without its background';
+          get('save').href = image.src;
+          get('tools').hidden = false;
+          status.textContent = `Done in ${((performance.now() - started) / 1000).toFixed(1)} seconds`;
+        } catch (error) {
+          if (mine === last) status.textContent = error.message;
+        }
+        if (mine === last) view.classList.remove('busy');
+      }
+
+      function open(blob) {
+        if (!blob) return;
+        photo = blob;
+        get('tools').hidden = true;
+        show(blob);
+        image.alt = 'Your photo';
+        run();
+      }
+
+      get('file').onchange = ({ target }) => {
+        open(target.files[0]);
+        target.value = '';
+      };
+      for (const button of document.querySelectorAll('[data-photo]')) {
+        button.onclick = async () => open(await (await fetch(button.dataset.photo)).blob());
+      }
+      background.onchange = run;
+      document.addEventListener('paste', (event) => open(event.clipboardData.files[0]));
+      document.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        view.classList.add('over');
+      });
+      document.addEventListener('dragleave', () => view.classList.remove('over'));
+      document.addEventListener('drop', (event) => {
+        event.preventDefault();
+        view.classList.remove('over');
+        open(event.dataTransfer.files[0]);
+      });
+    </script>
+  </body>
+</html>

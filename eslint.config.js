@@ -1,0 +1,42 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  { ignores: ['assets/', '_site/', 'dist/', 'coverage/', 'node_modules/'] },
+  js.configs.recommended,
+  ...tseslint.configs.strict,
+  {
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+        URL: 'readonly',
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+  {
+    files: ['test/**'],
+    languageOptions: {
+      globals: {
+        Event: 'readonly',
+        AbortController: 'readonly',
+        AbortSignal: 'readonly',
+        Blob: 'readonly',
+        queueMicrotask: 'readonly',
+        setImmediate: 'readonly',
+        EventTarget: 'readonly',
+        globalThis: 'readonly',
+        setTimeout: 'readonly',
+        TextEncoder: 'readonly',
+        structuredClone: 'readonly',
+        TextDecoder: 'readonly',
+        Request: 'readonly',
+        Response: 'readonly',
+      },
+    },
+    rules: { 'no-control-regex': 'off' },
+  },
+);
