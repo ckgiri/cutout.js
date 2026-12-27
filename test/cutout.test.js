@@ -232,6 +232,8 @@ test('uses several threads only on isolated pages', async () => {
   assert.equal(workers[0].messages[0].threads, 1);
   release();
   globalThis.crossOriginIsolated = true;
+  // Browsers and newer versions of Node have it, Node 20 does not.
+  globalThis.navigator ??= { hardwareConcurrency: 8 };
   await preload({ assets });
   delete globalThis.crossOriginIsolated;
   const { threads } = workers[1].messages[0];
